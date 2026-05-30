@@ -1,5 +1,8 @@
 package com.example.androidsemtwo.domain.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class BookDetails(
     val workId: String = "",
     val title: String = "",

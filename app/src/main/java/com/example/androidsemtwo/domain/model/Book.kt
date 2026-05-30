@@ -1,5 +1,8 @@
 package com.example.androidsemtwo.domain.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class Book(
     val workId: String = "",
     val title: String = "",
@@ -21,6 +24,7 @@ data class Book(
         coverId?.let { "https://covers.openlibrary.org/b/id/$it-${size.code}.jpg" }
 }
 
+@Immutable
 enum class CoverSize(val code: String) {
     Small("S"),
     Medium("M"),

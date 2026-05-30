@@ -98,7 +98,11 @@ fun BooksApp(
                 val selectedBook = state.selectedBook
                 if (selectedBook == null) {
                     SearchScreen(
-                        state = state,
+                        query = state.query,
+                        results = state.results,
+                        isSearching = state.isSearching,
+                        hasSearched = state.hasSearched,
+                        searchError = state.searchError,
                         onQueryChanged = viewModel::onQueryChanged,
                         onSearchClicked = viewModel::onSearchClicked,
                         onBookSelected = viewModel::onBookSelected,
@@ -178,7 +182,11 @@ private fun AppInfoScreen(
 
 @Composable
 private fun SearchScreen(
-    state: BooksUiState,
+    query: String,
+    results: List<Book>,
+    isSearching: Boolean,
+    hasSearched: Boolean,
+    searchError: String?,
     onQueryChanged: (String) -> Unit,
     onSearchClicked: () -> Unit,
     onBookSelected: (Book) -> Unit,
@@ -193,25 +201,25 @@ private fun SearchScreen(
         HeaderBlock()
 
         SearchPanel(
-            query = state.query,
-            isLoading = state.isSearching,
+            query = query,
+            isLoading = isSearching,
             onQueryChanged = onQueryChanged,
             onSearchClicked = onSearchClicked,
         )
 
-        if (state.isSearching) {
+        if (isSearching) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
         when {
-            state.searchError != null -> MessagePanel(
+            searchError != null -> MessagePanel(
                 title = "Запрос не выполнен",
-                message = state.searchError,
+                message = searchError,
                 actionText = "Повторить",
                 onAction = onRetrySearch,
             )
 
-            state.hasSearched && !state.isSearching && state.results.isEmpty() -> MessagePanel(
+            hasSearched && !isSearching && results.isEmpty() -> MessagePanel(
                 title = "Ничего не найдено",
                 message = "Попробуйте уточнить название, автора или тему.",
             )
@@ -223,8 +231,9 @@ private fun SearchScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             items(
-                items = state.results,
+                items = results,
                 key = { it.workId },
+                contentType = { "book_result" },
             ) { book ->
                 BookRow(
                     book = book,
@@ -304,6 +313,13 @@ private fun BookRow(
     book: Book,
     onClick: () -> Unit,
 ) {
+    val metadata = remember(book.yearLine, book.editionCount) {
+        buildList {
+            add(book.yearLine)
+            if (book.editionCount > 0) add("${book.editionCount} изд.")
+        }.joinToString(" • ")
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -343,10 +359,7 @@ private fun BookRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = buildList {
-                        add(book.yearLine)
-                        if (book.editionCount > 0) add("${book.editionCount} изд.")
-                    }.joinToString(" • "),
+                    text = metadata,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary,
                 )

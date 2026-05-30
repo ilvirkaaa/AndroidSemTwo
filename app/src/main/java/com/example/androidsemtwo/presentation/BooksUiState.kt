@@ -1,8 +1,10 @@
 package com.example.androidsemtwo.presentation
 
+import androidx.compose.runtime.Immutable
 import com.example.androidsemtwo.domain.model.Book
 import com.example.androidsemtwo.domain.model.BookDetails
 
+@Immutable
 data class BooksUiState(
     val query: String = "",
     val results: List<Book> = emptyList(),
@@ -16,6 +18,7 @@ data class BooksUiState(
     val detailsError: String? = null,
 )
 
+@Immutable
 sealed interface BooksEvent {
     data class ShowMessage(val message: String) : BooksEvent
 }
