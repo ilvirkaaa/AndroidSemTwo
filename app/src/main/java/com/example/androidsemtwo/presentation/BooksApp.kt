@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -130,32 +132,42 @@ private fun AppInfoScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
         ) {
-            Text(
-                text = "Open Library Finder",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = "Приложение ищет книги в каталоге Open Library, показывает краткую выдачу и открывает экран подробностей по выбранной книге.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            MessagePanel(
-                title = "Что есть внутри",
-                message = "Поиск по названию, автору или теме. Карточки книг с обложками. Подробности, описание, темы, издатели и локальный кэш последних запросов.",
-            )
-            MessagePanel(
-                title = "Служебные возможности",
-                message = "Crashlytics получает ошибки с вашим app user id, Analytics фиксирует переходы по экранам, а data-пуши обрабатываются по полю kind.",
-            )
-            Spacer(modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 24.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Text(
+                    text = "Open Library Finder",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "Приложение ищет книги в каталоге Open Library, показывает краткую выдачу и открывает экран подробностей по выбранной книге.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                MessagePanel(
+                    title = "Что есть внутри",
+                    message = "Поиск по названию, автору или теме. Карточки книг с обложками. Подробности, описание, темы, издатели и локальный кэш последних запросов.",
+                )
+                MessagePanel(
+                    title = "Служебные возможности",
+                    message = "Crashlytics получает ошибки с вашим app user id, Analytics фиксирует переходы по экранам, а data-пуши обрабатываются по полю kind.",
+                )
+            }
             Button(
                 onClick = onAccepted,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(8.dp),
             ) {
                 Text("Понятно")
