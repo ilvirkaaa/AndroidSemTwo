@@ -11,6 +11,7 @@ data class BooksUiState(
     val isSearching: Boolean = false,
     val isLoadingDetails: Boolean = false,
     val hasSearched: Boolean = false,
+    val showAppInfo: Boolean = false,
     val searchError: String? = null,
     val detailsError: String? = null,
 )

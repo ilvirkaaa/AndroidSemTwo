@@ -1,19 +1,16 @@
 package com.example.androidsemtwo.presentation
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import com.example.androidsemtwo.data.AppContainer
+import com.example.androidsemtwo.data.preferences.AppInfoPreferences
 import com.example.androidsemtwo.domain.model.Book
 import com.example.androidsemtwo.domain.model.DataSource
 import com.example.androidsemtwo.domain.model.NetworkConnectionException
 import com.example.androidsemtwo.domain.model.RemoteServerException
-import com.example.androidsemtwo.domain.usecase.GetBookDetailsUseCase
+import com.example.androidsemtwo.domain.usecase.BookDetailsLoader
 import com.example.androidsemtwo.domain.usecase.SearchBooksUseCase
+import com.example.androidsemtwo.telemetry.FirebaseTelemetry
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,7 +22,9 @@ import kotlinx.coroutines.launch
 
 class BooksViewModel(
     private val searchBooks: SearchBooksUseCase,
-    private val getBookDetails: GetBookDetailsUseCase,
+    private val detailsLoaderFactory: BookDetailsLoader.Factory,
+    private val appInfoPreferences: AppInfoPreferences,
+    private val telemetry: FirebaseTelemetry,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
@@ -33,6 +32,7 @@ class BooksViewModel(
             query = savedStateHandle[KEY_QUERY] ?: "",
             selectedBook = savedStateHandle.restoreSelectedBook(),
             hasSearched = savedStateHandle[KEY_HAS_SEARCHED] ?: false,
+            showAppInfo = appInfoPreferences.shouldShowInfo(),
         ),
     )
     val uiState: StateFlow<BooksUiState> = _uiState.asStateFlow()
@@ -42,6 +42,12 @@ class BooksViewModel(
 
     init {
         val restoredState = _uiState.value
+        telemetry.logScreen(
+            if (restoredState.selectedBook == null) SCREEN_SEARCH else SCREEN_DETAILS,
+        )
+        if (restoredState.showAppInfo) {
+            telemetry.logAppInfoShown()
+        }
         if (restoredState.query.isNotBlank() && restoredState.hasSearched) {
             search(restoredState.query)
         }
@@ -76,6 +82,7 @@ class BooksViewModel(
 
     fun onBookSelected(book: Book) {
         savedStateHandle.saveSelectedBook(book)
+        telemetry.logScreen(SCREEN_DETAILS)
         _uiState.update {
             it.copy(
                 selectedBook = book,
@@ -92,6 +99,7 @@ class BooksViewModel(
 
     fun onBackFromDetails() {
         savedStateHandle.clearSelectedBook()
+        telemetry.logScreen(SCREEN_SEARCH)
         _uiState.update {
             it.copy(
                 selectedBook = null,
@@ -100,6 +108,12 @@ class BooksViewModel(
                 isLoadingDetails = false,
             )
         }
+    }
+
+    fun onAppInfoAccepted() {
+        appInfoPreferences.markInfoAccepted()
+        telemetry.logAppInfoClosed()
+        _uiState.update { it.copy(showAppInfo = false) }
     }
 
     private fun search(query: String) {
@@ -148,7 +162,9 @@ class BooksViewModel(
                 )
             }
 
-            runCatching { getBookDetails(book) }
+            // Dagger AssistedInject receives the dynamic workId selected on the search screen.
+            val detailsLoader = detailsLoaderFactory.create(workId = book.workId, book = book)
+            runCatching { detailsLoader.load() }
                 .onSuccess { result ->
                     _uiState.update {
                         it.copy(
@@ -189,24 +205,6 @@ class BooksViewModel(
         viewModelScope.launch {
             _events.emit(BooksEvent.ShowMessage(message))
         }
-    }
-
-    companion object {
-        fun factory(context: Context): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(
-                    modelClass: Class<T>,
-                    extras: CreationExtras,
-                ): T {
-                    val repository = AppContainer.booksRepository(context.applicationContext)
-                    return BooksViewModel(
-                        searchBooks = SearchBooksUseCase(repository),
-                        getBookDetails = GetBookDetailsUseCase(repository),
-                        savedStateHandle = extras.createSavedStateHandle(),
-                    ) as T
-                }
-            }
     }
 }
 
@@ -267,3 +265,5 @@ private const val KEY_SELECTED_EDITION_COUNT = "selected_edition_count"
 private const val KEY_SELECTED_LANGUAGES = "selected_languages"
 private const val KEY_SELECTED_PUBLISHERS = "selected_publishers"
 private const val LIST_SEPARATOR = " | "
+private const val SCREEN_SEARCH = "book_search"
+private const val SCREEN_DETAILS = "book_details"

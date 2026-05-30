@@ -13,15 +13,15 @@ import com.example.androidsemtwo.domain.repository.BooksRepository
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-class OpenLibraryBooksRepository(
+class OpenLibraryBooksRepository @Inject constructor(
     private val api: OpenLibraryApi,
     private val cache: BooksFileCache,
-    private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) : BooksRepository {
     private val serverSearchCounter = AtomicInteger(0)
 
@@ -29,7 +29,7 @@ class OpenLibraryBooksRepository(
         withContext(Dispatchers.IO) {
             val trimmedQuery = query.trim()
             val normalizedQuery = trimmedQuery.lowercase(Locale.ROOT)
-            val now = nowMillis()
+            val now = System.currentTimeMillis()
 
             cache.getSearch(normalizedQuery)
                 ?.takeIf { now - it.savedAtMillis < CACHE_TTL_MILLIS }
@@ -53,7 +53,7 @@ class OpenLibraryBooksRepository(
 
     override suspend fun getBookDetails(book: Book): DataResult<BookDetails> =
         withContext(Dispatchers.IO) {
-            val now = nowMillis()
+            val now = System.currentTimeMillis()
 
             cache.getDetails(book.workId)
                 ?.takeIf { now - it.savedAtMillis < CACHE_TTL_MILLIS }

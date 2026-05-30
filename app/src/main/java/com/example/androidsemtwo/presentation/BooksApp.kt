@@ -54,9 +54,18 @@ import com.example.androidsemtwo.domain.model.CoverSize
 import java.util.Locale
 
 @Composable
-fun BooksApp(viewModel: BooksViewModel) {
+fun BooksApp(
+    viewModel: BooksViewModel,
+    onAppReadyForNotifications: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.showAppInfo) {
+        if (!state.showAppInfo) {
+            onAppReadyForNotifications()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -66,7 +75,10 @@ fun BooksApp(viewModel: BooksViewModel) {
         }
     }
 
-    BackHandler(enabled = state.selectedBook != null) {
+    BackHandler(enabled = state.showAppInfo) {
+    }
+
+    BackHandler(enabled = !state.showAppInfo && state.selectedBook != null) {
         viewModel.onBackFromDetails()
     }
 
@@ -74,28 +86,79 @@ fun BooksApp(viewModel: BooksViewModel) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
-        Surface(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                val selectedBook = state.selectedBook
+                if (selectedBook == null) {
+                    SearchScreen(
+                        state = state,
+                        onQueryChanged = viewModel::onQueryChanged,
+                        onSearchClicked = viewModel::onSearchClicked,
+                        onBookSelected = viewModel::onBookSelected,
+                        onRetrySearch = viewModel::onRetrySearch,
+                    )
+                } else {
+                    DetailsScreen(
+                        state = state,
+                        book = selectedBook,
+                        onBack = viewModel::onBackFromDetails,
+                        onRetryDetails = viewModel::onRetryDetails,
+                    )
+                }
+            }
+
+            if (state.showAppInfo) {
+                AppInfoScreen(onAccepted = viewModel::onAppInfoAccepted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppInfoScreen(
+    onAccepted: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            color = MaterialTheme.colorScheme.background,
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            val selectedBook = state.selectedBook
-            if (selectedBook == null) {
-                SearchScreen(
-                    state = state,
-                    onQueryChanged = viewModel::onQueryChanged,
-                    onSearchClicked = viewModel::onSearchClicked,
-                    onBookSelected = viewModel::onBookSelected,
-                    onRetrySearch = viewModel::onRetrySearch,
-                )
-            } else {
-                DetailsScreen(
-                    state = state,
-                    book = selectedBook,
-                    onBack = viewModel::onBackFromDetails,
-                    onRetryDetails = viewModel::onRetryDetails,
-                )
+            Text(
+                text = "Open Library Finder",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "Приложение ищет книги в каталоге Open Library, показывает краткую выдачу и открывает экран подробностей по выбранной книге.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            MessagePanel(
+                title = "Что есть внутри",
+                message = "Поиск по названию, автору или теме. Карточки книг с обложками. Подробности, описание, темы, издатели и локальный кэш последних запросов.",
+            )
+            MessagePanel(
+                title = "Служебные возможности",
+                message = "Crashlytics получает ошибки с вашим app user id, Analytics фиксирует переходы по экранам, а data-пуши обрабатываются по полю kind.",
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Button(
+                onClick = onAccepted,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                Text("Понятно")
             }
         }
     }

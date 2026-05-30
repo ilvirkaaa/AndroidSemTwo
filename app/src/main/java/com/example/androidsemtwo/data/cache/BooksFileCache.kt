@@ -1,13 +1,15 @@
 package com.example.androidsemtwo.data.cache
 
 import android.content.Context
+import com.example.androidsemtwo.di.ApplicationContext
 import com.example.androidsemtwo.domain.model.Book
 import com.example.androidsemtwo.domain.model.BookDetails
 import com.google.gson.Gson
 import java.io.File
+import javax.inject.Inject
 
-class BooksFileCache(
-    context: Context,
+class BooksFileCache @Inject constructor(
+    @ApplicationContext context: Context,
     private val gson: Gson,
 ) {
     private val cacheFile = File(context.applicationContext.filesDir, CACHE_FILE_NAME)
