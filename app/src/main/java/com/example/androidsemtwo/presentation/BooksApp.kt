@@ -39,7 +39,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +65,7 @@ fun BooksApp(
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showRingChart by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.showAppInfo) {
         if (!state.showAppInfo) {
@@ -80,7 +84,11 @@ fun BooksApp(
     BackHandler(enabled = state.showAppInfo) {
     }
 
-    BackHandler(enabled = !state.showAppInfo && state.selectedBook != null) {
+    BackHandler(enabled = !state.showAppInfo && showRingChart) {
+        showRingChart = false
+    }
+
+    BackHandler(enabled = !state.showAppInfo && !showRingChart && state.selectedBook != null) {
         viewModel.onBackFromDetails()
     }
 
@@ -96,7 +104,9 @@ fun BooksApp(
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val selectedBook = state.selectedBook
-                if (selectedBook == null) {
+                if (showRingChart) {
+                    RingChartScreen(onBack = { showRingChart = false })
+                } else if (selectedBook == null) {
                     SearchScreen(
                         query = state.query,
                         results = state.results,
@@ -107,6 +117,7 @@ fun BooksApp(
                         onSearchClicked = viewModel::onSearchClicked,
                         onBookSelected = viewModel::onBookSelected,
                         onRetrySearch = viewModel::onRetrySearch,
+                        onChartClicked = { showRingChart = true },
                     )
                 } else {
                     DetailsScreen(
@@ -191,6 +202,7 @@ private fun SearchScreen(
     onSearchClicked: () -> Unit,
     onBookSelected: (Book) -> Unit,
     onRetrySearch: () -> Unit,
+    onChartClicked: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -198,7 +210,7 @@ private fun SearchScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        HeaderBlock()
+        HeaderBlock(onChartClicked = onChartClicked)
 
         SearchPanel(
             query = query,
@@ -245,14 +257,25 @@ private fun SearchScreen(
 }
 
 @Composable
-private fun HeaderBlock() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = "Open Library",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
+private fun HeaderBlock(
+    onChartClicked: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Open Library",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            TextButton(onClick = onChartClicked) {
+                Text("Диаграмма")
+            }
+        }
         Text(
             text = "Поиск книг и подробная информация из открытого каталога",
             style = MaterialTheme.typography.bodyMedium,
